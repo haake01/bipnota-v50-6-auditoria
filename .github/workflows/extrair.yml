@@ -21,8 +21,12 @@ jobs:
               f.extractall(tmp)
           entries = [p for p in tmp.iterdir() if p.name not in ('__MACOSX',)]
           src = entries[0] if len(entries) == 1 and entries[0].is_dir() else tmp
+          for p in pathlib.Path('.').iterdir():
+              if p.name in ('.git', '.github', z.name): continue
+              if p.is_dir() and not p.is_symlink(): shutil.rmtree(p)
+              else: p.unlink()
           for p in src.iterdir():
-              if p.name == '__MACOSX': continue
+              if p.name in ('__MACOSX', '.github'): continue
               dest = pathlib.Path(p.name)
               if p.is_dir():
                   shutil.copytree(p, dest, dirs_exist_ok=True)
@@ -37,5 +41,5 @@ jobs:
           git add -A
           git status --short
           if git diff --cached --quiet; then echo 'Sem alteracoes'; exit 0; fi
-          git commit -m 'Extrair arquivos do repositorio BIPNOTA v50.6'
+          git commit -m 'Atualizar arquivos corrigidos BIPNOTA v50.6'
           git push
