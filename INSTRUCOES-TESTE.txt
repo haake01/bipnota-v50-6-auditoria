@@ -26,3 +26,19 @@ F) Consulta fiscal oficial: BLOCKED_EXTERNAL (SEF-SC; fluxo
    assistido, sem burlar Cloudflare/certificado contabilista).
 Outros BLOCKED_EXTERNAL: PHP/auth servidor, Cakto PJ, rotacao
 do codigo proprietario. MVP Controlado: GO | Comercial: NO-GO.
+
+ORDEM UNICA V50.6 (24/12/2026) — v50.6-SC | versionCode 56 | com.bipnota.atlas
+Consulta Secretaria da Fazenda: fluxo ASSISTIDO. Sem endpoint oficial
+validado, consultarSefaz() nao chama rede, nao simula sucesso e nao
+promete consulta automatica; compra fica PENDENTE fora do saldo ate
+validacao humana + print/lista compartilhada e soma conferida.
+Origem separada: QR | DOCUMENTO | OCR | CONSUMIDOR | OFICIAL
+(somente comprovado) | PENDENTE | teste sintetico (nunca oficial).
+T30: testes-ordem-unica-v506/run-t30-jornada.js (consistencia
+codigo-docs-APK-assets + ausencia da promessa SEFAZ) + jornada focada.
+Categorias: A) Unitario/sintetico PASS/FAIL no resultado JSON;
+B) PWA navegador real NAO_EXECUTADO aqui (0 PASS);
+C) Android instalado BLOCKED_EXTERNAL; D) Camera fisica/PDF JPEG
+aparelho BLOCKED_EXTERNAL; E) NFC-e real SC + consulta oficial
+SEF-SC BLOCKED_EXTERNAL. Nucleo Operacional/MVP Controlado: GO
+(teste); Comercial Completo: NO-GO (dependencia fisica/externa).

@@ -108,7 +108,7 @@ function novoId(prefixo){ _seqId=(_seqId+1)%100000;
   return String(prefixo||'c')+Date.now().toString(36)+_seqId.toString(36)+Math.floor(Math.random()*46656).toString(36); }
 /* v50: proveniencia explicita, nunca misturada. */
 const FONTES_DADOS=['oficial','ocr','consumidor','pendente','teste'];
-function fonteDadosValida(f){ return ['oficial','ocr','consumidor','pendente','teste'].includes(f)?f:'pendente'; } // literal: carregar() roda antes da const
+function fonteDadosValida(f){ return ['oficial','qr','documento','ocr','consumidor','pendente','teste'].includes(f)?f:'pendente'; } // QR|DOCUMENTO|OCR|CONSUMIDOR|OFICIAL(comprovado)|PENDENTE|teste // literal: carregar() roda antes da const
 function reconciliarFonteDados(c){ if(!c) return c; c.fonteDados=fonteDadosValida(c.fonteDados);
   /* v50.4 P3: compra confirmada (pendente=false) nao pode ter fonte
      'pendente': a confirmacao foi do consumidor (manual/legado/consciente).
@@ -116,7 +116,7 @@ function reconciliarFonteDados(c){ if(!c) return c; c.fonteDados=fonteDadosValid
   if(!c.pendente && c.fonteDados==='pendente') c.fonteDados='consumidor';
   return c; }
 function rotuloFonteDados(c){ const f=(c&&!c.pendente&&fonteDadosValida(c.fonteDados)==='pendente')?'consumidor':fonteDadosValida(c&&c.fonteDados);
-  return {oficial:'Confirmado por fonte oficial',ocr:'Extraído por OCR da imagem',consumidor:'Informado por você',pendente:'Pendente de confirmação',teste:'Documento de teste (sintético) — não oficial'}[f]; }
+  return {oficial:'Confirmado por fonte oficial',qr:'Lido do QR Code — pendente de conferência',documento:'Extraído do documento importado',ocr:'Extraído por OCR da imagem',consumidor:'Informado por você',pendente:'Pendente de confirmação',teste:'Documento de teste (sintético) — não oficial'}[f]; }
 function registrarHistorico(compra,evento){
   if(!compra) return;
   compra.historicoProcessamento=(Array.isArray(compra.historicoProcessamento)?compra.historicoProcessamento:[]).slice(-19);
@@ -1592,8 +1592,8 @@ function aplicarQrNfce(qr,status){
   if(qr.dia) $('#fData').value=`${qr.ano}-${qr.mes}-${qr.dia}`;
   if(qr.vNF) $('#fTotal').value=qr.vNF.toFixed(2);
   documentoGerencial=false;
-  status.textContent='⚡ QR Code da NFC-e lido na hora! Chave e CNPJ preenchidos'+(qr.vNF?', total preenchido':'')+
-    '. O BipNota consulta a Secretaria da Fazenda sozinho e extrai loja, itens e total. Pode guardar o celular.';
+  status.textContent='⚡ QR Code da NFC-e lido! Chave e CNPJ preenchidos'+(qr.vNF?', total lido do próprio QR':'')+
+    '. Fluxo assistido: o BipNota NÃO consulta a Secretaria da Fazenda automaticamente. Toque em Abrir a Secretaria da Fazenda, valide as caixinhas de segurança e compartilhe/envie o print da lista de produtos; até conferir, a compra fica pendente, fora do saldo.';
   if(navigator.vibrate) navigator.vibrate(80);
 }
 /* ===== v22: fotografou, guardou, celular liberado =====
@@ -1680,13 +1680,12 @@ function extrairDoTexto(texto){
     total,itens,pagamento,chave:extrairChaveDoTexto(bruto)};
 }
 
-/* ===== v35 AUTOMATICA: DANFE NFC-e sem trabalho do usuario =====
-   Kleber 22:29: usuario so fotografa o QR Code da SEFAZ; o BipNota
-   valida, extrai, registra e totaliza. A consulta oficial roda no
-   servidor (consulta-sefaz.php, sessao/cookies, formulario
-   intermediario sem captcha). Captcha/Cloudflare NUNCA e burlado:
-   se a SEFAZ exigir validacao humana, o diagnostico vem nomeado e
-   o app le automaticamente a foto ja guardada (OCR). O parser
+/* ===== DANFE NFC-e: fluxo assistido (sem promessa de consulta automatica) =====
+   Kleber: usuario fotografa o QR Code; fluxo ASSISTIDO na Secretaria
+   da Fazenda (validacao humana + print/lista compartilhada).
+   Sem endpoint oficial validado, consultarSefaz() nao chama rede
+   nem simula sucesso. Captcha/Cloudflare NUNCA e burlado.
+   OCR le somente a imagem ja guardada pelo consumidor. O parser
    abaixo e o espelho JS do parser do servidor, usado no texto OCR. */
 function parseDanfeSefaz(texto){
   const bruto=String(texto||'').replace(/\u00a0/g,' ');
@@ -1795,8 +1794,9 @@ function aplicarDanfeNaCompra(compra,dados){
   compra.motivoPendente=compra.itensPendentes?'Total guardado, mas a lista de produtos ainda nao veio. Abra a Secretaria da Fazenda, valide as 2 caixinhas e envie o print da lista.':'';
   const origemDados=String(dados.origem||'').toLowerCase();
   if(/teste|sintetic|fixture|simulad/.test(origemDados)){ compra.origem='documento-teste-sintetico'; compra.fonteDados='teste'; }
-  else if(['sefaz-oficial','xml-autorizado','consulta-oficial'].includes(origemDados)){ compra.origem='qr-sefaz-automatica'; compra.fonteDados='oficial'; }
-  else { compra.origem=origemDados||'documento-importado'; if(compra.fonteDados!=='teste') compra.fonteDados=fonteDadosValida(compra.fonteDados)==='pendente'?'consumidor':fonteDadosValida(compra.fonteDados); }
+  else if(['sefaz-oficial','xml-autorizado','consulta-oficial'].includes(origemDados)){ compra.origem='consulta-oficial-comprovada'; compra.fonteDados='oficial'; }
+  else if(/ocr/.test(origemDados)){ compra.origem=origemDados; compra.fonteDados='ocr'; }
+  else { compra.origem=origemDados||'documento-importado'; if(compra.fonteDados!=='teste') compra.fonteDados='documento'; } // documento assistido/print nunca vira OFICIAL
   registrarHistorico(compra,'dados aplicados: '+rotuloFonteDados(compra));
   return true;
 }
@@ -2078,31 +2078,20 @@ async function idbListarFotos(){ const db=await idbFotos();
     chaves.onerror=valores.onerror=()=>rej(chaves.error||valores.error); }); }
 function avisarQuotaFoto(){ aviso('⚠️ Sem espaço para guardar a foto original neste celular. NÃO apaguei nenhuma foto antiga: o registro fica pendente com a miniatura. Exporte o backup e libere espaço.'); }
 async function consultarSefaz(url,timeoutMs=22000){
+  /* ORDEM UNICA V50.6: nao ha endpoint oficial SEF-SC funcional e
+     validado neste ambiente (consulta oficial = BLOCKED_EXTERNAL).
+     Portanto NAO executa chamada ficticia, NAO simula sucesso e NAO
+     burla Cloudflare/captcha/certificado. Retorna diagnostico
+     nomeado; quem chama mantem a compra PENDENTE (fora do saldo) e
+     guia pelo fluxo assistido: abrir a Secretaria da Fazenda,
+     validar as caixinhas e compartilhar/enviar o print da lista. */
   if(!url) return null;
   if(estaOffline()) return {erro:'sem conexão',codigo:'aguardando-conexao'};
-  // v35 AUTOMATICA: o servidor mantem sessao/cookies com a SEFAZ,
-  // segue redirecionamentos e formulario intermediario sem captcha,
-  // e devolve a DANFE inteira (loja, itens, total) ou um diagnostico
-  // nomeado (captcha-cloudflare, sefaz-bloqueou, sefaz-sem-total...).
-  // Captcha nunca e burlado: quem cai para o OCR da foto e o app.
-  const ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
-  const timer=ctrl?setTimeout(()=>{try{ctrl.abort();}catch(e){}},timeoutMs):null;
-  try{
-    const urlConsulta=(typeof location!=='undefined'&&location.pathname.includes('/app'))?'/app/consulta-sefaz.php':'consulta-sefaz.php';
-    // v50-SC: consulta fiscal e SOMENTE-LEITURA; nao usa bloquearEscritaProducao
-    // (licenca/avaliacao/indicacao continuam bloqueadas no debug). Endpoint local fixo.
-    const chave=(String(url).match(/\d{44}/)||[])[0]||'';
-    if(!chave||!chaveAtlasScValida(chave)) return {erro:'chave fora de SC ou invalida',codigo:'chave-nao-sc'};
-    try{ const u=new URL(url); if(u.protocol!=='https:'||!/\.gov\.br$/i.test(u.hostname))
-      return {erro:'URL nao oficial',codigo:'url-nao-oficial'}; }catch(e){ return {erro:'URL invalida',codigo:'url-nao-oficial'}; }
-    const r=await comTimeout(fetch(urlConsulta,{method:'POST',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify({url,chave}),
-      signal:ctrl?ctrl.signal:undefined}),timeoutMs);
-    const j=await r.json().catch(()=>null);
-    if(j&&(Number(j.total)>0||j.codigo)) return j;
-    return {erro:(j&&j.erro)||('http-'+r.status),codigo:'sefaz-indisponivel'};
-  }catch(e){ return {erro:'consulta oficial demorou ou falhou',codigo:'sefaz-indisponivel'}; }
-  finally{ if(timer) clearTimeout(timer); }
+  const chave=(String(url).match(/\d{44}/)||[])[0]||'';
+  if(!chave||!chaveAtlasScValida(chave)) return {erro:'chave fora de SC ou invalida',codigo:'chave-nao-sc'};
+  try{ const u=new URL(url); if(u.protocol!=='https:'||!/\.gov\.br$/i.test(u.hostname))
+    return {erro:'URL nao oficial',codigo:'url-nao-oficial'}; }catch(e){ return {erro:'URL invalida',codigo:'url-nao-oficial'}; }
+  return {erro:'consulta oficial automática não validada; use o fluxo assistido na Secretaria da Fazenda',codigo:'consulta-assistida',assistida:true};
 }
 async function processarItemFila(item){
   const _compraFila=compraDaCaptura(item); if(_compraFila){_compraFila.tentativasProcessamento=(Number(_compraFila.tentativasProcessamento)||0)+1;_compraFila.processandoDesde=Date.now();registrarHistorico(_compraFila,'processamento iniciado');}
@@ -2171,13 +2160,10 @@ async function processarItemFila(item){
     }
     else{
       // QR online sem vNF (SC: QR so traz a chave de 44 digitos).
-      // v35 AUTOMATICA (Kleber 22:29): usuario so fotografou o QR.
-      // 1) Servidor consulta a SEFAZ com sessao/cookies e extrai a
-      //    DANFE inteira (loja, itens, total) -> registra/totaliza.
-      // 2) Se a SEFAZ exigir validacao humana (Cloudflare) ou nao
-      //    devolver total, OCR AUTOMATICO da foto ja guardada
-      //    (faixas do total; texto inteiro vira itens via DANFE).
-      // Nada de colar texto, enviar print ou abrir consulta manual.
+      // Fluxo assistido: consultarSefaz() nao chama endpoint nao validado;
+      // OCR da foto ja guardada pode conferir; sem total conferido,
+      // pendente fora do saldo com botao da Fazenda (validacao humana
+      // + print/lista). Nunca prometer consulta automatica.
       let total=totalManual; let sefaz=null; let dados=null;
       compra.tentativasAutomaticas=(compra.tentativasAutomaticas||0)+1;
       compra.ultimaTentativaAutomatica=Date.now();
@@ -2190,7 +2176,7 @@ async function processarItemFila(item){
       if(!(total>0)&&!compra.divergenciaSoma){
         if(await tentarOcrImagemCapturada(compra,arquivo)) total=compra.total;
       }
-      // v41: sem OCR da foto/borda. Se a consulta automatica nao
+      // v41: sem OCR da foto/borda. Se o fluxo assistido ainda nao
       // trouxer a lista, o pendente fica com o botao da Fazenda
       // (duas validacoes) — nunca pede o cupom inteiro.
       if(total>0){ compra.total=total; compra.pendente=false; compra.statusCaptura=''; compra.motivoPendente=''; }
@@ -2202,7 +2188,7 @@ async function processarItemFila(item){
           ? 'Sem conexão agora: aguardando conexão. '
           : sefaz&&sefaz.codigo==='captcha-cloudflare'
           ? 'A Secretaria da Fazenda exigiu validação de segurança humana (Cloudflare) e o BipNota não burla captcha. '
-          : 'A consulta automática à Secretaria da Fazenda não retornou itens/total agora'+(sefaz&&sefaz.erro?' ('+sefaz.erro+')':'')+'. ';
+          : 'A consulta à Secretaria da Fazenda é assistida (sem consulta automática validada) e ainda não trouxe itens/total'+(sefaz&&sefaz.erro?' ('+sefaz.erro+')':'')+'. ';
         compra.motivoPendente='QR Code fiscal lido e guardado. '+motivoSefaz+
           'Toque em Abrir a Secretaria da Fazenda, faça as duas validações de segurança e compartilhe a lista de produtos de volta para o BipNota.'; }
     }
@@ -2247,7 +2233,7 @@ async function processarFilaCapturas(){
     while((estado.filaCapturas||[]).length){
       const item=estado.filaCapturas[0];
       item.inicioProcessamento=Date.now();
-      try{ await comTimeout(processarItemFila(item),90000); } // v35: SEFAZ automatica (22s) + OCR de reserva
+      try{ await comTimeout(processarItemFila(item),90000); } // fluxo assistido + OCR da imagem guardada
       catch(e){
         registrarErroDiagnostico('processamento da foto interrompido');
         const compra=compraDaCaptura(item);
@@ -3974,10 +3960,10 @@ window.addEventListener('online',()=>{ atualizarEstadoConexao();
   if((estado.filaCapturas||[]).length) agendarProcessamentoFila(); aquecerTesseract(); setTimeout(()=>tentarPendentesAutomaticos().catch(()=>{}),800); });
 aquecerTesseract(); // v35: idle, online, sem bloquear a abertura
 const _btnVozQr=document.querySelector('#btnOuvirInstrucaoQr');
-if(_btnVozQr) _btnVozQr.addEventListener('click',()=>falar('Basta fotografar o QR Code do cupom. O BipNota consulta a Secretaria da Fazenda sozinho, guarda e processa depois. Pode guardar o celular.'));
+if(_btnVozQr) _btnVozQr.addEventListener('click',()=>falar('Fotografe o QR Code do cupom. Depois toque em Abrir a Secretaria da Fazenda, valide as caixinhas de segurança e compartilhe a lista de produtos para o BipNota. Até conferir, a compra fica pendente, fora do saldo.'));
 
 
-/* v35 AUTOMATICA: pendente com QR fiscal tenta de novo SOZINHO ao
+/* Pendente com QR fiscal: reprocessa localmente (OCR/assistido) ao
    abrir o app / voltar online / tocar no botao: recoloca na fila com
    a foto original guardada e o processo inteiro roda (SEFAZ com
    sessao -> OCR da foto). Teto de tentativas para nao gastar dados:
@@ -3989,7 +3975,7 @@ async function retentarPendenteAutomatico(compra,forcar){
     // Estado aguardando conexao: nao tenta, nao perde, nao confirma.
     if((compra.pendente||compra.itensPendentes)&&compra.statusCaptura!=='duplicado'&&!compra.divergenciaSoma){
       compra.statusCaptura='aguardando-conexao';
-      compra.motivoPendente='Sem conexão agora. Cupom guardado pendente, aguardando conexão: quando a internet voltar, o BipNota tenta de novo.';
+      compra.motivoPendente='Sem conexão agora. Cupom guardado pendente, fora do saldo: quando a internet voltar, abra a Secretaria da Fazenda e valide pelo fluxo assistido.';
       salvar(); render();
     }
     return false;
