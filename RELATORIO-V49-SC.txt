@@ -1,3 +1,4 @@
+HISTORICO — documento de versao anterior; corrente = v50.6-SC/56/com.bipnota.atlas (LEIA_PRIMEIRO.md)
 BipNota MVP v49-SC — candidata local, NAO PUBLICADA, NAO APROVADA PARA VENDA
 Base v48-SC preservada intacta (ZIP SHA-256 37386fcd596fb0f40327fbf393a557b096a555b5f658e6d822cbfc32976eb237). Trabalho em copia isolada v49-sc-trabalho. Producao/Hostinger/DNS nao alterados.
 

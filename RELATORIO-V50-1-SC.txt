@@ -1,3 +1,4 @@
+HISTORICO — documento de versao anterior; corrente = v50.6-SC/56/com.bipnota.atlas (LEIA_PRIMEIRO.md)
 BIPNOTA V50.2-SC — NAO PUBLICADA, NAO APROVADA PARA VENDA
 Base: v50-sc-trabalho local. Pacote AUDITORIA-INDEPENDENTE-GPT/V50.2 nao localizado no workspace nesta execucao; divergencia registrada, sem inventar conteudo dele. APK antigo segregado em artefatos-originais-nao-atualizados/.
 Build: build-config.js empacotado (debug padrao fail-closed). Release so trocando arquivo no empacotamento (canal release), endpoints oficiais fixos allowlist, sem URL/localStorage. Debug bloqueia escrita antes do fetch (teste B03 fetches=0). Release testado contra mock local/allowlist (B04-B07), nenhuma requisicao real.

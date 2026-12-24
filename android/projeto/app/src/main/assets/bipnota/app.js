@@ -1230,15 +1230,117 @@ async function extrairQrsDePdfBytes(bytes,jsQrFn){
       if(achados.size) break;
     }
   }
-  return {qrs:[...achados.values()],imagens:lista.imagens.length,motivos};
+  let paginasVetoriais=0;
+  if(!achados.size){ const vet=await extrairQrsVetoriaisPdfBytes(b,jsQrFn);
+    paginasVetoriais=vet.paginas; for(const qr of vet.qrs) achados.set(qr.chave,qr);
+    if(vet.motivo) motivos.push(vet.motivo); }
+  return {qrs:[...achados.values()],imagens:lista.imagens.length,paginasVetoriais,motivos};
 }
+
+/* v50.6 fechamento: fallback local/offline de renderizacao de pagina
+   PDF para QR VETORIAL (retangulos/path preenchidos). Sem biblioteca
+   nova e sem rede: interpreta content streams (plain/FlateDecode),
+   operadores re/m/l/c/h, preenchimento f, B, cor g/rg/k, CTM cm,
+   q/Q; rasteriza retangulos escuros da pagina (MediaBox) em RGBA e
+   decodifica com jsQR local no mesmo processador central. Filtro ou
+   construcao nao suportados nao inventam: motivo + entrada manual. */
+function pdfBytesParaTexto(b){let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.slice(i,i+8192));return t;}
+async function inflarPdf(dados){
+  if(typeof DecompressionStream==='undefined') return null;
+  try{const ds=new DecompressionStream('deflate');
+    return new Uint8Array(await new Response(new Blob([dados]).stream().pipeThrough(ds)).arrayBuffer());}
+  catch(e){return null;}
+}
+async function listarStreamsConteudoPdf(bytes){
+  const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes||[]);
+  const txt=pdfBytesParaTexto(b); if(!txt.startsWith('%PDF-')) return {valido:false,streams:[],motivo:'pdf_invalido'};
+  const streams=[]; const re=/<<([\s\S]*?)>>\s*stream\r?\n/g; let m;
+  while((m=re.exec(txt))&&streams.length<60){
+    const dict=m[1]; if(/\/Subtype\s*\/Image/.test(dict)) continue;
+    const ini=re.lastIndex, fim=txt.indexOf('endstream',ini); if(fim<0) continue;
+    let dados=b.slice(ini,fim);
+    while(dados.length&&(dados[dados.length-1]===10||dados[dados.length-1]===13)) dados=dados.slice(0,-1);
+    const filtro=(dict.match(/\/Filter\s*(?:\[\s*)?\/(\w+)/)||[])[1]||'';
+    if(filtro==='FlateDecode'||filtro==='Fl'){ const inf=await inflarPdf(dados); if(!inf) continue; dados=inf; }
+    else if(filtro) continue;
+    const texto=pdfBytesParaTexto(dados);
+    if(/(?:^|\s)(?:re|m|l|cm|BT|Tj|Do)(?:\s|$)/.test(texto)) streams.push(texto);
+  }
+  const mb=txt.match(/\/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/);
+  const caixa=mb?mb.slice(1).map(Number):[0,0,595,842];
+  return {valido:true,streams,caixa};
+}
+function rasterizarVetorPdf(conteudo,caixa){
+  const [x0,y0,x1,y1]=caixa, largPt=Math.max(1,x1-x0), altPt=Math.max(1,y1-y0);
+  const escala=Math.min(3,1400/Math.max(largPt,altPt));
+  const W=Math.max(50,Math.round(largPt*escala)), H=Math.max(50,Math.round(altPt*escala));
+  const rgba=new Uint8ClampedArray(W*H*4).fill(255);
+  // matriz [a b c d e f]; ponto: x'=a*x+c*y+e, y'=b*x+d*y+f
+  const mult=(m,n)=>[m[0]*n[0]+m[1]*n[2],m[0]*n[1]+m[1]*n[3],m[2]*n[0]+m[3]*n[2],m[2]*n[1]+m[3]*n[3],m[4]*n[0]+m[5]*n[2]+n[4],m[4]*n[1]+m[5]*n[3]+n[5]];
+  let ctm=[1,0,0,1,0,0], cinza=0; const pilha=[]; let caminho=[];
+  const ponto=(x,y)=>[ctm[0]*x+ctm[2]*y+ctm[4],ctm[1]*x+ctm[3]*y+ctm[5]];
+  const pintarRet=(pts)=>{
+    if(cinza>0.6) return; // so modulos escuros do QR
+    const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]);
+    const px0=Math.max(0,Math.floor((Math.min(...xs)-x0)*escala)),px1=Math.min(W-1,Math.ceil((Math.max(...xs)-x0)*escala));
+    const py0=Math.max(0,Math.floor((y1-Math.max(...ys))*escala)),py1=Math.min(H-1,Math.ceil((y1-Math.min(...ys))*escala));
+    if(px1<px0||py1<py0||(px1-px0+1)*(py1-py0+1)>W*H*0.9) return;
+    for(let y=py0;y<=py1;y++)for(let x=px0;x<=px1;x++){const i=(y*W+x)*4;rgba[i]=rgba[i+1]=rgba[i+2]=0;rgba[i+3]=255;}
+  };
+  const tokens=String(conteudo).replace(/\((?:\\.|[^\\()])*\)/g,' (txt) ').match(/\[[^\]]*\]|\/[A-Za-z0-9]+|-?\d+(?:\.\d+)?|[A-Za-z*']+/g)||[];
+  let nums=[];
+  for(const tk of tokens){
+    if(/^-?\d/.test(tk)){nums.push(Number(tk));continue;}
+    if(tk.startsWith('/')||tk.startsWith('[')){nums=[];continue;}
+    const op=tk;
+    if(op==='q') pilha.push({ctm:[...ctm],cinza});
+    else if(op==='Q'){const e=pilha.pop();if(e){ctm=e.ctm;cinza=e.cinza;}}
+    else if(op==='cm'&&nums.length>=6) ctm=mult(nums.slice(-6),ctm);
+    else if(op==='g'&&nums.length) cinza=nums[nums.length-1];
+    else if(op==='rg'&&nums.length>=3) cinza=0.299*nums[nums.length-3]+0.587*nums[nums.length-2]+0.114*nums[nums.length-1];
+    else if(op==='k'&&nums.length>=4) cinza=1-(1-Math.min(nums[nums.length-4],nums[nums.length-3],nums[nums.length-2]))*(1-nums[nums.length-1]);
+    else if(op==='re'&&nums.length>=4){const [x,y,w,h]=nums.slice(-4);caminho.push([ponto(x,y),ponto(x+w,y),ponto(x+w,y+h),ponto(x,y+h)]);}
+    else if((op==='m'||op==='l')&&nums.length>=2){const pt=ponto(nums[nums.length-2],nums[nums.length-1]);
+      if(op==='m'||!caminho.length||caminho[caminho.length-1].fechado) caminho.push(Object.assign([pt],{poligono:true}));
+      else caminho[caminho.length-1].push(pt);}
+    else if(op==='c'&&nums.length>=6){const pt=ponto(nums[nums.length-2],nums[nums.length-1]);
+      if(caminho.length) caminho[caminho.length-1].push(pt);}
+    else if(op==='h'){if(caminho.length)caminho[caminho.length-1].fechado=true;}
+    else if(op==='f'||op==='f*'||op==='B'||op==='B*'||op==='b'||op==='b*'){for(const sub of caminho)if(sub.length>=3)pintarRet(sub);caminho=[];}
+    else if(op==='n'||op==='S'||op==='s') caminho=[];
+    nums=[];
+  }
+  return {data:rgba,width:W,height:H};
+}
+async function extrairQrsVetoriaisPdfBytes(bytes,jsQrFn){
+  const lista=await listarStreamsConteudoPdf(bytes);
+  if(!lista.valido) return {qrs:[],paginas:0,motivo:lista.motivo};
+  const achados=new Map(); let renderizadas=0;
+  for(const conteudo of lista.streams){
+    if(!/(?:\bre\b|\bm\b[\s\S]*?\bf\b)/.test(conteudo)) continue;
+    const rgba=rasterizarVetorPdf(conteudo,lista.caixa); renderizadas++;
+    if(typeof jsQrFn!=='function') continue;
+    for(const t of [rgba,ampliarRgba(rgba,2)]){
+      try{const lido=jsQrFn(t.data,t.width,t.height,{inversionAttempts:'attemptBoth'});
+        if(lido&&lido.data){const qr=processarEntradaQr(lido.data,'pdf-vetorial');if(qr)achados.set(qr.chave,qr);}}catch(e){}
+      if(achados.size)break;
+    }
+    if(achados.size)break;
+  }
+  return {qrs:[...achados.values()],paginas:renderizadas,
+    motivo:achados.size?'':'qr_vetorial_nao_legivel_ou_ausente'};
+}
+
 async function extrairQrDeArquivoPdf(arquivo){
   if(arquivo&&arquivo.size>15*1024*1024){ aviso('PDF maior que 15 MB. Use um PDF menor ou cole a chave.'); return null; }
   const bytes=new Uint8Array(await arquivo.arrayBuffer());
   let jsQrFn=(typeof window!=='undefined'&&window.jsQR)||null;
   if(!jsQrFn&&typeof carregarJsQr==='function'){ try{ jsQrFn=await comTimeout(carregarJsQr(),4000); }catch(e){} }
   const r=await extrairQrsDePdfBytes(bytes,jsQrFn);
-  if(!r.qrs.length) return null;
+  if(!r.qrs.length){ const inp=document.querySelector('#inputQrManual');
+    aviso('Não consegui ler o QR deste PDF ('+((r.motivos||[]).join(', ')||r.motivo||'sem QR legível')+'). Cole abaixo a chave de 44 dígitos ou o endereço do QR.');
+    if(inp){ inp.scrollIntoView({behavior:'smooth',block:'center'}); inp.focus(); }
+    return null; }
   const qr=r.qrs[0]; qr.totalEncontrados=r.qrs.length; qr.imagensPdf=r.imagens;
   return qr;
 }
@@ -4058,7 +4160,7 @@ const BipNotaPuro={APP_VERSAO,paraCentavos,deCentavos,somar,agrupar,parseValor,p
   compraConfirmada,elegivelTotal,comprasConfirmadas,conferirSomaItens,detectarDuplicidade,
   aplicarDedupChave,normalizarCompra,filtrarHistorico,aplicarEdicaoCompra,completarTotalPendente,
   analisarDocumento,classificarDocumento,escapar,fotoSegura,dataValidaISO,
-  chaveNfceValida,chaveAtlasScValida,consultarSefaz,parseQrNfce,processarEntradaQr,extrairTextoQrDeTextoLivre,extrairTextoDePdfBytes,listarImagensPdf,imagemPdfParaRgba,extrairQrsDePdfBytes,parseDanfeSefaz,aplicarDanfeNaCompra,aplicarOcrNaCompra,extrairValor,fonteDadosValida,rotuloFonteDados,reconciliarFonteDados,completarTotalPendente,aplicarEdicaoCompra,recuperarProcessamentosInterrompidos,gerarCsvCompras,registrarHistorico,resolverConfigBuild,urlEscritaPermitida,BUILD_CONFIG,DEBUG_ISOLADO,bloquearEscritaProducao,endpointOficial,validarLicenca,chamarLicencas,enviarAvaliacaoServidor,enviarIndicacao,
+  chaveNfceValida,chaveAtlasScValida,consultarSefaz,parseQrNfce,processarEntradaQr,extrairTextoQrDeTextoLivre,extrairTextoDePdfBytes,listarImagensPdf,imagemPdfParaRgba,extrairQrsDePdfBytes,listarStreamsConteudoPdf,rasterizarVetorPdf,extrairQrsVetoriaisPdfBytes,parseDanfeSefaz,aplicarDanfeNaCompra,aplicarOcrNaCompra,extrairValor,fonteDadosValida,rotuloFonteDados,reconciliarFonteDados,completarTotalPendente,aplicarEdicaoCompra,recuperarProcessamentosInterrompidos,gerarCsvCompras,registrarHistorico,resolverConfigBuild,urlEscritaPermitida,BUILD_CONFIG,DEBUG_ISOLADO,bloquearEscritaProducao,endpointOficial,validarLicenca,chamarLicencas,enviarAvaliacaoServidor,enviarIndicacao,
   interpretarGasto,textoConfirmacaoGastoVoz,contarFotosBackup,montarBackupExportavel,
   validarBackup,removerSegredosBackup,resumoSaldo,qrFiscalNuncaGerencial,novoId};
 if(typeof window!=='undefined') window.BipNotaPuro=BipNotaPuro;

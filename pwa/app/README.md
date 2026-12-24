@@ -190,7 +190,7 @@ Regras de Kleber (2026-12-22 09:41):
 
 ## Atualização 2026-12-22 (código do dono curto)
 - Código do proprietário agora é `[REMOVIDO-CODIGO-PROPRIETARIO]` (pedido de Kleber,
-  curto). `BIP-DONO-KLEBER` e o código longo antigo continuam aceitos como alias, para não quebrar
+  curto). `[REMOVIDO-ALIAS-PROPRIETARIO]` e o código longo antigo continuam aceitos como alias, para não quebrar
   quem já ativou. Entregar só a Kleber, não divulgar.
 - Service worker v7.
 

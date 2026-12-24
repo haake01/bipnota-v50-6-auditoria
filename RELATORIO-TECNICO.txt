@@ -1,3 +1,4 @@
+HISTORICO — documento de versao anterior; corrente = v50.6-SC/56/com.bipnota.atlas (LEIA_PRIMEIRO.md)
 BIPNOTA V50-SC — RELATORIO TECNICO / AUDITORIA
 Base: BIPNOTA_MVP_V49_SC_CORRIGIDO.zip sha256 20744a13f340f8b9018951c8b6bd23ca71d403bd97c423f2325613ed262c88fe (preservada, copia isolada v50-sc-trabalho)
 Estado: candidata local NAO PUBLICADA, NAO APROVADA PARA VENDA. Producao/Hostinger/DNS nao alterados.

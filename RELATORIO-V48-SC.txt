@@ -1,3 +1,4 @@
+HISTORICO — documento de versao anterior; corrente = v50.6-SC/56/com.bipnota.atlas (LEIA_PRIMEIRO.md)
 BipNota v48-SC — candidata local, NAO PUBLICADA, NAO APROVADA PARA VENDA
 Base v47-atlas-local intacta. Escopo SC UF42.
 

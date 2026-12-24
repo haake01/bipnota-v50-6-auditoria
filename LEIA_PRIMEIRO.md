@@ -1,25 +1,16 @@
-# BipNota v50.6-SC
+# BipNota v50.6-SC — FECHAMENTO CONSOLIDADO
+versionName: v50.6-SC | versionCode: 56 | applicationId: com.bipnota.atlas
 Nao publicado em producao. MVP TESTAVEL. Comercial NO-GO.
-Base: v50.5-SC preservada (ZIP da506236...426f intacto).
-Leia RELATORIO-V50-6-SC.txt e testes-v506/resultado-v506.json
-Correcoes v50.6:
-- PDF com QR como IMAGEM: extrai imagens embutidas do PDF
-  (cinza/RGB/CMYK, 1/2/4/8/16 bits, FlateDecode com Predictor PNG,
-  sem filtro; JPEG/DCTDecode via createImageBitmap do navegador)
-  e decodifica com o jsQR local, no mesmo processador central.
-  Varias imagens/paginas, baixa resolucao (amplia 3x), sem QR e
-  PDF invalido tratados sem inventar. QR vetorial (retangulos)
-  nao e imagem: nao decodifica, cai para entrada manual.
-- Consulta assistida: interface nao promete consulta automatica
-  a Fazenda; valida caixinhas e print sao do consumidor.
-- Armazenamento: dados SO neste aparelho, sem nuvem/sincronizacao;
-  titular+4 no mesmo aparelho; troca de celular via backup JSON.
-- Versao unica v50.6-SC / versionCode 56 / com.bipnota.atlas.
-Testes: v50.6 12 PASS/0 FAIL/2 BLOCKED; T01-T20 19/0/1;
-Java contrato Android 26 PASS; APK debug recompilado do fonte,
-apksigner v2+v3 Verifies. Regressao v50.3/v50.4/v50.5: unico
-FAIL = assert de versao antiga pos-bump (esperado).
-BLOCKED: QR NFC-e real SC, Samsung fisico/camera, consulta
-oficial SEF-SC (Cloudflare humano/certificado contabilista),
-PHP real, auth/licenca servidor, rotacao codigo proprietario,
-Cakto PJ, PDF JPEG no aparelho.
+Base v50.6 anterior preservada (ZIP 9d15ad0d...807c1) e v50.5
+preservada (ZIP da506236...426f). Sem V50.7 so por numero.
+Fechamento: PDF QR vetorial (renderizacao local da pagina +
+jsQR), imagem/texto/multipagina, fallback manual imediato com
+motivo simples; documentos correntes unificados v50.6-SC/56;
+antigos marcados HISTORICO. Consulta fiscal ASSISTIDA (sem
+promessa automatica, sem burlar CAPTCHA/Cloudflare/certificado).
+Dados SO neste aparelho, sem nuvem; backup JSON/CSV.
+Testes: T01-T18 fechamento (testes-fechamento-v506/), suites
+v50.6/T01-T20/regressoes e Java no RELATORIO-FECHAMENTO-V50-6.txt.
+BLOCKED_EXTERNAL: QR NFC-e real SC, Samsung fisico/camera,
+consulta oficial SEF-SC, PHP/auth servidor, Cakto PJ, rotacao
+codigo proprietario. APK debug NAO comercial.

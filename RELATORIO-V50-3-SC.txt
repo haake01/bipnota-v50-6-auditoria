@@ -1,3 +1,4 @@
+HISTORICO — documento de versao anterior; corrente = v50.6-SC/56/com.bipnota.atlas (LEIA_PRIMEIRO.md)
 BIPNOTA V50.3-SC — ORDEM EXECUTIVA DEFINITIVA (24/12/2026)
 Base: V50.2-SC preservada (ZIP SHA-256 486e20343ab0cd1ce7ed2e7ac5f5e98292b0395a83e587c7a5d4093a68ee7dde).
 Nada publicado em producao. Debug isolado mantido.

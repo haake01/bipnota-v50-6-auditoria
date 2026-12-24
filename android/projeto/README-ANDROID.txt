@@ -1,3 +1,4 @@
+HISTORICO — contrato original 23/12; corrente = v50.6-SC/56/com.bipnota.atlas
 BipNota ATLAS Fase 1 — contrato PWA->nativo (23/12/2026) — ISOLADO, SEM PUBLICAR
 VEREDITO: contrato implementado nas duas pontas + APK debug recompilado e assinado.
 Samsung, camera fisica, QR fisico, SEFAZ/Cloudflare real, itens/total de cupom

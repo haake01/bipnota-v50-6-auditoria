@@ -6,3 +6,7 @@ BIPNOTA — MANUAL SIMPLES
 5. Pendente nao entra no saldo ate confirmar. Nao apague a foto original.
 6. Exporte backup JSON e relatorio CSV em Dados. Guarde o backup em lugar seguro.
 Se a Fazenda pedir validacao humana, o BipNota nao burla: ele tenta ler a imagem ja capturada e mantem pendente sem inventar valor.
+Versao v50.6-SC: tambem importa PDF da nota (QR em imagem ou
+vetorial) e chave de 44 digitos colada. Se o PDF nao tiver QR
+legivel, o app explica e abre a entrada manual. Consulta a
+Fazenda e assistida: as caixinhas sao suas, sem burla.

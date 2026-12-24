@@ -1,3 +1,4 @@
+HISTORICO — documento de versao anterior; corrente = v50.6-SC/56/com.bipnota.atlas (LEIA_PRIMEIRO.md)
 BIPNOTA V50.2-SC — ORDEM MAXIMA — RELATORIO CONSOLIDADO 2026-12-24
 VEREDITO: NO-GO LIBERACAO COMERCIAL / NAO PUBLICADO / SEM PRODUCAO. Debug isolado mantido.
 Base unica: v50-1-sc-trabalho; checkpoint ZIP V50.1 sha256 2774650c02f9c75ddf69018eb9eafda713472f8ed7263cb84fa276d08cf72dc4 preservado.

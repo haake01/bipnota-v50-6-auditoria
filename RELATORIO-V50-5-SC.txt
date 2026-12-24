@@ -1,3 +1,4 @@
+HISTORICO — documento de versao anterior; corrente = v50.6-SC/56/com.bipnota.atlas (LEIA_PRIMEIRO.md)
 BIPNOTA V50.5-SC — SUPER COMANDO FINAL (24/12/2026)
 Base V50.4 preservada (ZIP adba56d2...e459). Nada em producao. Debug isolado.
 A. APK: contradicao resolvida. Toolchain local ~/workspace/toolchains

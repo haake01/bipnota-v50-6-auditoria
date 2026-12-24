@@ -1,3 +1,4 @@
+HISTORICO — documento de versao anterior; corrente = v50.6-SC/56/com.bipnota.atlas (LEIA_PRIMEIRO.md)
 V50.4-SC (base V50.3-SC preservada, ZIP 4158a74d...1364)
 - P3 corrigido: fonteDados='pendente' com pendente=false reconciliado
   para 'consumidor' em normalizarCompra, completarTotalPendente,
