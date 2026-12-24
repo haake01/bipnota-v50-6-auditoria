@@ -1,0 +1,10 @@
+V50.5-SC 24/12/2026 — CONTRADICAO RESOLVIDA
+O log antigo (23/12) dizia java/gradle/adb ausentes no PATH. Verdade atual:
+toolchain local existe em ~/workspace/toolchains: JDK17 Temurin 17.0.21.1,
+Android SDK build-tools 34.0.0 + platform android-34, debug.keystore.
+build-manual.sh usa esse toolchain (aapt2->javac17->d8->zipalign->apksigner),
+SEM Gradle daemon. APK V50.5 recompilado nesta sessao a partir do fonte
+entregue: com.bipnota.atlas versionCode 55 versionName v50.5-SC,
+apksigner v2+v3 Verifies. Assets Android = PWA (diff vazio).
+APK instalado/executado/camera Samsung: NAO (sem adb device/emulador).
+APK debug NAO comercial.

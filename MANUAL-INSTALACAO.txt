@@ -1,0 +1,4 @@
+INSTALACAO/TESTE V50-SC (candidata local, nao publicada)
+PWA local: sirva a pasta pwa/app com PHP real: php -S 127.0.0.1:8080 -t pwa/app e abra http://127.0.0.1:8080/
+Android: instale BipNota-v50-SC-debug.apk em paralelo (com.bipnota.atlas), sem desinstalar/apagar dados atuais. Debug isolado: nao escreve em producao, nao distribuir como producao.
+Testes: node testes-v47/run.js pwa ; node testes-v49/run-v49.js ; node testes-v50/run-v50.js ; bash build-manual.sh

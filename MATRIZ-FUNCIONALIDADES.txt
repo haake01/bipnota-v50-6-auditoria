@@ -1,0 +1,11 @@
+Funcionalidade | Estado | Evidencia
+Captura QR/galeria | PASS headless / BLOCKED fisico | T06 PASS, T07 BLOCKED
+Chave SC UF42/DV | PASS | V49-02
+Consulta oficial | BLOCKED externo | Cloudflare/certificado
+OCR imagem capturada | PASS harness | V50-03, P14/P29
+Historico/relatorios/CSV | PASS | T13/T14/V50-05
+Backup/restauracao | PASS | T15/T16
+Offline/SW | PASS headless | T17/T18
+Voz P31 | PASS harness | T11
+Licenca/convite/influencer | parcial debug | escrita producao bloqueada
+Android APK debug | PASS build | apksigner v2+v3, versionCode 50

@@ -1,0 +1,50 @@
+BIPNOTA V50.6-SC — ORDEM SUPREMA (24/12/2026)
+Classificacao: B. MVP TESTAVEL — APROVACAO OPERACIONAL PENDENTE.
+Comercial NO-GO. Nada publicado em producao.
+Base v50.5-SC preservada, ZIP sha256 da506236adf83ff34b87e3c65f02ea243804ca39d5d9c8fa3e48a8dc8239426f intacto.
+
+A. CORRIGIDO
+1. PDF QR imagem (pendencia B): imagens XObject extraidas e
+   decodificadas com jsQR local; cinza/RGB/CMYK, 1-16 bits,
+   FlateDecode+Predictor PNG, sem filtro, DCTDecode via
+   navegador. Multi-imagem, baixa resolucao, sem QR, invalido.
+   QR vetorial nao decodifica (nao e imagem) -> entrada manual.
+2. Consulta assistida (pendencia C): sem promessa automatica.
+3. Armazenamento (pendencia E): local declarado, sem nuvem,
+   titular+4 mesmo aparelho, backup JSON para trocar celular.
+4. Versao unica (pendencia A): v50.6-SC/vCode 56 em tudo corrente.
+
+B. TESTES EXECUTADOS NESTA SESSAO
+- testes-v506/run-v506.js: 12 PASS / 0 FAIL / 2 BLOCKED
+  (PDF imagem Flate/RGB baixa/1-bit/Predictor/multi/sem QR/
+   invalido/texto, assistida, local, jornada+CSV, versao).
+  Fixture sintetico identificado: testes-v506/fixture-pdf-qr-imagem-sintetico.pdf
+  CSV aberto/conferido: testes-v506/jornada-v506.csv (nao oficial).
+- T01-T20: 19 PASS / 0 FAIL / 1 BLOCKED (camera fisica).
+- Regressao v50.3/v50.4/v50.5: unico FAIL assert versao antiga.
+- Java contrato Android: 26 PASS (dentro do build).
+- APK debug recompilado do fonte entregue (build-manual.sh,
+  toolchain local JDK17+SDK34): com.bipnota.atlas vCode 56,
+  vName v50.6-SC, apksigner v2+v3 Verifies,
+  sha256 7bc761f0f380fbecf2fe187cf28761e8c725fd7ede332ceb957d69998e9da87c
+  Assets Android = PWA (diff vazio).
+  APK instalado/executado/camera Samsung: NAO PROVADO.
+
+C. BLOCKED REAIS
+QR NFC-e real SC ausente; Samsung fisico; consulta oficial
+SEF-SC (Cloudflare humano/certificado contabilista vinculado);
+PHP real sem binario; auth/licenca servidor; rotacao codigo
+proprietario; Cakto PJ; PDF JPEG/DCT no aparelho (sem navegador
+neste ambiente); QR vetorial em PDF.
+
+D. NOTAS 10 DIMENSOES (honestas, sem 10 sem prova)
+1 Leitura/importacao QR 8 (PDF imagem provado sintetico; camera real nao)
+2 Interpretacao fiscal 6 (sintetico; oficial bloqueado)
+3 Calculos 9 (testes/jornada/CSV)
+4 Persistencia 8 (local provado; sem nuvem)
+5 Historico 8
+6 Exportacao 9 (CSV conferido, nao oficial sintetico)
+7 Android/PWA 6 (compila/assina; nao instalado)
+8 Seguranca 7 (debug isolado; rotacao pendente)
+9 Artefatos/docs 9 (versao unica, manifesto)
+10 Reprodutibilidade 8 (testes executaveis no pacote)

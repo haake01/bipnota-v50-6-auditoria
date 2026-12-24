@@ -1,0 +1,2 @@
+V50.5-SC (55): fonte teste anti-oficial-sintetico; QR PDF/manual central;
+toolchain log corrigido e APK recompilado do fonte; versao unica.

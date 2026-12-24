@@ -1,0 +1,5 @@
+T01-T20: 19 PASS / 0 FAIL / 1 BLOCKED (T07 camera fisica)
+V49 especificos: 11 PASS / 0 FAIL / 4 BLOCKED
+V50+resiliencia R01-R25: 33 PASS / 0 FAIL / 5 BLOCKED (R25 multiusuario, QR real, Samsung, consulta oficial, PHP real)
+Java contrato Android: 26 PASS (build-manual)
+APK: apksigner v2+v3 Verifies, com.bipnota.atlas versionCode 50 versionName v50-SC

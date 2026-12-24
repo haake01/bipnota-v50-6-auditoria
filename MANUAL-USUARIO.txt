@@ -1,0 +1,8 @@
+BIPNOTA — MANUAL SIMPLES
+1. Abra o BipNota e toque em Fotografar QR Code (ou escolha da galeria).
+2. Aponte so para o QR Code do cupom. Aguarde a confirmacao "Guardado".
+3. Pode guardar o celular: o BipNota processa depois e avisa pendencias na tela inicial.
+4. Confira em Historico: cada compra mostra a fonte (oficial, OCR, informado por voce ou pendente).
+5. Pendente nao entra no saldo ate confirmar. Nao apague a foto original.
+6. Exporte backup JSON e relatorio CSV em Dados. Guarde o backup em lugar seguro.
+Se a Fazenda pedir validacao humana, o BipNota nao burla: ele tenta ler a imagem ja capturada e mantem pendente sem inventar valor.
