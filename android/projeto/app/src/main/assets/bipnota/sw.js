@@ -1,4 +1,4 @@
-const CACHE = 'bipnota-v50.6-SC'; // ATLAS local, nao publicado
+const CACHE = 'bipnota-v50.6-SC'; // release de auditoria publicado; nao comercial
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js','build-config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'qrcode.min.js', 'jsQR.min.js', 'LICENSE-jsQR.txt'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(ARQUIVOS.map((u)=>fetch(u,{cache:'reload'}).then((r)=>{ if(r&&r.ok) return c.put(u,r); }).catch(()=>{})))).then(() => self.skipWaiting()));

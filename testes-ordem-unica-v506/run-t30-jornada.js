@@ -8,7 +8,8 @@ const F=require('../testes-v47/fixtures');
 const raiz=path.join(__dirname,'..'), pwa=path.join(raiz,'pwa/app');
 const CLASS='A) Unitario/sintetico (Node/DOM simulado)';
 const R=[];const t=(id,n,ok,ev)=>R.push({id,nome:n,classificacao:CLASS,status:ok?'PASS':'FAIL',ev:String(ev||'')});
-const ler=rel=>{try{return fs.readFileSync(path.join(raiz,rel),'utf8')}catch(e){return ''}};
+const AUSENTES=[];
+const ler=(rel,destino=AUSENTES)=>{try{return fs.readFileSync(path.join(raiz,rel),'utf8')}catch(e){destino.push('arquivo obrigatorio ausente: '+rel);return null}};
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 (async()=>{
   const ls=criarLocalStorage(); const a=criarAmbiente(pwa,{localStorage:ls});
@@ -49,20 +50,27 @@ const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
   d.api.estado=JSON.parse(JSON.stringify(backup)); delete d.api.estado._bipnota_backup; delete d.api.estado.fotosOriginais; d.api.salvar();
   const e=criarAmbiente(pwa,{localStorage:ls2}); const rec3=e.api.estado.compras.find(x=>x.id==='ou1');
   t('OU08','Backup JSON validar+restaurar',val.ok&&!!rec3&&rec3.total===38.88,'validar='+val.ok);
+  // Retorno assistido: OCR do print (texto sintetico) e fallback manual
+  let cOcr=api.normalizarCompra({id:'ou9',loja:'Aguardando',data:'2026-12-24',total:0,itens:[],pendente:true,fonteDados:'pendente',chaveNfce:F.CHAVE_FISCAL});
+  const okOcr=api.aplicarOcrNaCompra(cOcr,F.danfeFiscal({}));
+  t('OU09','Print/OCR assistido soma confere fonte=ocr nao oficial',okOcr&&cOcr.total===38.88&&cOcr.fonteDados==='ocr','total='+cOcr.total+' fonte='+cOcr.fonteDados);
+  let cMan=api.normalizarCompra({id:'ou10',loja:'Aguardando',data:'2026-12-24',total:0,itens:[],pendente:true,fonteDados:'pendente',chaveNfce:F.CHAVE_FISCAL});
+  const okMan=api.completarTotalPendente(cMan,'38,88');
+  t('OU10','OCR falhou -> manual preserva chave/data/contexto',okMan&&cMan.total===38.88&&cMan.chaveNfce===F.CHAVE_FISCAL&&cMan.data==='2026-12-24'&&cMan.fonteDados==='consumidor','fonte='+cMan.fonteDados);
   // T30 consistencia global + ausencia promessa
   const erros=[]; const exige=(c,m)=>{if(!c)erros.push(m)};
   exige(api.APP_VERSAO==='v50.6-SC','APP_VERSAO');
   const docs=['LEIA_PRIMEIRO.md','README.md','MANUAL-INSTALACAO.txt','MANUAL-USUARIO.txt','MATRIZ-FUNCIONALIDADES.txt','MATRIZ-PASS-FAIL-BLOCKED.txt','INSTRUCOES-TESTE.txt','RESULTADOS-TESTES.txt','RELATORIO-FECHAMENTO-V50-6.txt','pwa/app/README.md'];
-  for(const rel of docs){const dtx=ler(rel); exige(dtx.includes('v50.6-SC'),rel+' versao'); exige(/versionCode[: ]+56/.test(dtx),rel+' code56'); exige(dtx.includes('com.bipnota.atlas'),rel+' id'); exige(/assistid/i.test(dtx),rel+' sem fluxo assistido');}
+  for(const rel of docs){const dtx=ler(rel); if(dtx===null)continue; exige(dtx.includes('v50.6-SC'),rel+' versao'); exige(/versionCode[: ]+56/.test(dtx),rel+' code56'); exige(dtx.includes('com.bipnota.atlas'),rel+' id'); exige(/assistid/i.test(dtx),rel+' sem fluxo assistido'); exige(dtx.includes('COMANDO DEFINITIVO V50.6'),rel+' sem bloco definitivo'); exige(!/versionCode[: ]+50(?!6)/.test(dtx),rel+' versionCode antigo corrente');}
   const codigoUi=['pwa/app/app.js','pwa/app/index.html','android/projeto/app/src/main/assets/bipnota/app.js','android/projeto/app/src/main/assets/bipnota/index.html'];
   const promessa='consulta a Secretaria da Fazenda '+'sozinho'; // montada p/ nao conter a promessa literal
-  for(const rel of codigoUi){const c=ler(rel); exige(!c.includes(promessa),rel+' contem promessa SEFAZ'); exige(!c.includes('extrai loja, itens e total. Pode guardar'),rel+' promessa extracao');}
-  exige(ler('pwa/app/app.js').includes("codigo:'consulta-assistida'"),'consultarSefaz sem assistida');
-  exige(!/fetch\(urlConsulta/.test(ler('pwa/app/app.js')),'fetch consulta-sefaz ainda presente');
-  exige(/subconjunto suportado/.test(ler('LEIA_PRIMEIRO.md')),'LEIA vetorial');
-  const gradle=ler('android/projeto/app/build.gradle');
+  for(const rel of codigoUi){const c=ler(rel); if(c===null)continue; exige(!c.includes(promessa),rel+' contem promessa SEFAZ'); exige(!c.includes('extrai loja, itens e total. Pode guardar'),rel+' promessa extracao'); exige(!c.includes('candidata local'),rel+' candidata local'); exige(!c.includes('totaliza sozinho'),rel+' totaliza sozinho'); exige(!c.includes('Já validei — ler itens'),rel+' promessa leitura automatica Android');}
+  const appJs=ler('pwa/app/app.js')||''; exige(appJs.includes("codigo:'consulta-assistida'"),'consultarSefaz sem assistida'); exige(appJs.includes('release de auditoria publicado'),'APP_VERSAO rotulo release'); exige(appJs.includes('ASSISTIDO POR PRINT')||appJs.includes('assistida por print/OCR'),'retorno assistido print'); exige(appJs.includes('data-total-pendente'),'manual assistido ausente');
+  exige(!/fetch\(urlConsulta/.test(appJs),'fetch consulta-sefaz ainda presente');
+  exige(/subconjunto suportado/.test(ler('LEIA_PRIMEIRO.md')||''),'LEIA vetorial');
+  const gradle=ler('android/projeto/app/build.gradle')||''; const mainAct=ler('android/projeto/app/src/main/java/com/bipnota/atlas/MainActivity.java')||''; exige(mainAct.includes('Já validei — voltar e enviar print'),'MainActivity retorno assistido'); exige(!mainAct.includes('btnLer.setText("Já validei — ler itens")'),'MainActivity promessa automatica'); exige(mainAct.includes('v50.6-SC (versionCode 56)'),'MainActivity versao');
   exige(/versionCode 56/.test(gradle)&&/versionName 'v50\.6-SC'/.test(gradle)&&/applicationId 'com\.bipnota\.atlas'/.test(gradle),'gradle');
-  exige(/--version-code 56 --version-name v50\.6-SC/.test(ler('build-manual.sh')),'build-manual');
+  exige(/--version-code 56 --version-name v50\.6-SC/.test(ler('build-manual.sh')||''),'build-manual');
   // assets = PWA
   const lista=(dir,pre='')=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(en=>en.isDirectory()?lista(path.join(dir,en.name),pre+en.name+'/'):[pre+en.name]);
   const arq=lista(pwa).sort(), assetsDir=path.join(raiz,'android/projeto/app/src/main/assets/bipnota');
@@ -76,7 +84,10 @@ const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
     exige((ent['AndroidManifest.xml']||Buffer.alloc(0)).includes(Buffer.from('com.bipnota.atlas','utf16le')),'APK id');
     exige(!!ent['assets/bipnota/app.js']&&hash(ent['assets/bipnota/app.js'])===hash(fs.readFileSync(path.join(pwa,'app.js'))),'APK asset app.js');
     exige(!(ent['assets/bipnota/app.js']||Buffer.alloc(0)).includes(Buffer.from(promessa)),'APK promessa SEFAZ');}
-  t('T30','Consistencia codigo-docs-APK + ausencia promessa SEFAZ',erros.length===0,erros.length?erros.join('; '):'v50.6-SC/56/com.bipnota.atlas; assistido; sem promessa');
+  const provaNeg=[]; const ausente=ler('__arquivo_obrigatorio_inexistente__.txt',provaNeg);
+  exige(ausente===null&&provaNeg.length===1&&/ausente/.test(provaNeg[0]),'prova negativa ler ausente nao falhou');
+  exige(AUSENTES.length===0,AUSENTES.join('; '));
+  t('T30','Consistencia codigo-docs-APK + ausencia promessa SEFAZ + ler ausente FAIL',erros.length===0,erros.length?erros.join('; '):'v50.6-SC/56/com.bipnota.atlas; assistido print/manual; sem promessa; prova negativa ausente='+provaNeg[0]);
   console.log(R.map(x=>x.id+' '+x.status+' '+x.nome+' — '+x.ev).join('\n'));
   const res={pass:R.filter(x=>x.status==='PASS').length,fail:R.filter(x=>x.status==='FAIL').length};
   console.log('TOTAL',JSON.stringify(res));

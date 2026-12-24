@@ -44,3 +44,17 @@ C) Android instalado BLOCKED_EXTERNAL; D) Camera fisica/PDF JPEG
 aparelho BLOCKED_EXTERNAL; E) NFC-e real SC + consulta oficial
 SEF-SC BLOCKED_EXTERNAL. Nucleo Operacional/MVP Controlado: GO
 (teste); Comercial Completo: NO-GO (dependencia fisica/externa).
+
+COMANDO DEFINITIVO V50.6 (24/12/2026) — v50.6-SC | versionCode 56 | com.bipnota.atlas
+Release de auditoria publicado != APK instalado != produto comercial.
+APK debug compilado/assinado do fonte; instalacao/camera Samsung BLOCKED_EXTERNAL.
+Retorno SEFAZ: ASSISTIDO POR PRINT/MANUAL (validar caixinhas, print lista/total,
+voltar, enviar print -> OCR -> conferir soma -> pendente ate confirmar; OCR
+falhou -> total manual preservando chave/data/contexto). Sem promessa de
+leitura automatica de pagina externa; sem burlar Cloudflare/CAPTCHA/certificado.
+T30 rigoroso: arquivo obrigatorio ausente ou versao divergente = FAIL explicito
+(ler() nao trata ausente como vazio aprovado; prova negativa executada).
+Categorias: A) Unitario/sintetico; B) PWA navegador real NAO_EXECUTADO aqui;
+C) Android instalado BLOCKED_EXTERNAL; D) Camera fisica/PDF JPEG aparelho
+BLOCKED_EXTERNAL; E) NFC-e real SC + consulta oficial SEF-SC BLOCKED_EXTERNAL.
+Nucleo Operacional/MVP Controlado: GO (teste); Comercial Completo: NO-GO.

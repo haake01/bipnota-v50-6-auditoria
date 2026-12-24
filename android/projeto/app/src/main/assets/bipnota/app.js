@@ -7,8 +7,8 @@ const CHAVE = 'bipnota-mvp-v1';
    (mesmo número) e escreva em NOVIDADES_VERSAO, numa frase simples,
    o que melhorou. Na abertura seguinte o usuário vê uma única vez o
    aviso "Atualização instalada" com essa frase. */
-const APP_VERSAO = 'v50.6-SC'; // candidata local SC, NAO publicada
-const NOVIDADES_VERSAO = 'Candidata v50.6-SC (não publicada): PDF com QR em imagem, consulta assistida explicada, dados só neste aparelho sem nuvem; escrita em produção bloqueada no debug.';
+const APP_VERSAO = 'v50.6-SC'; // release de auditoria publicado; APK compilado/assinado, nao instalado/comercial
+const NOVIDADES_VERSAO = 'Release de auditoria v50.6-SC publicado: PDF com QR, retorno SEFAZ assistido por print/OCR ou manual, dados só neste aparelho; APK de teste compilado/assinado, ainda não instalado nem comercial.';
 /* Build confiavel: build-config.js empacotado/servido mesma origem.
    URL/localStorage NAO alteram canal. Sem config valida = debug. */
 function resolverConfigBuild(raw){
@@ -408,9 +408,9 @@ function htmlConsultaSefaz(c){
     <strong>🧾 Produtos na Secretaria da Fazenda</strong>
     <p><strong>1.</strong> Toque no botão verde: a <strong>Secretaria da Fazenda</strong> abre aqui dentro do BipNota.<br>
     <strong>2.</strong> Marque a <strong>caixinha de segurança</strong> (Cloudflare) e a segunda, se aparecer.<br>
-    <strong>3.</strong> Quando abrir a <strong>lista de produtos</strong>, toque em <strong>Já validei — ler itens</strong> no topo. O BipNota lê loja, itens e total e totaliza sozinho neste registro.</p>
+    <strong>3.</strong> Quando abrir a <strong>lista de produtos</strong>, tire <strong>print da tela</strong> (role e tire quantos precisar até o total), toque em <strong>Já validei — voltar e enviar print</strong> no topo e, de volta ao BipNota, envie o print. A leitura é assistida por print/OCR; sem leitura automática da página externa. Se o OCR falhar, complete o total manualmente abaixo, sem perder chave/data deste registro.</p>
     <button type="button" class="btn-sefaz" data-sefaz-nativo="${escapar(c.id)}">🌐 Abrir a Secretaria da Fazenda — validar as caixinhas</button>
-    <button type="button" data-print-sefaz="${escapar(c.id)}">🖼️ Reserva: enviar print da lista de produtos</button>
+    <button type="button" data-print-sefaz="${escapar(c.id)}">🖼️ Já validei: enviar print da lista de produtos</button>
   </div>`;
   }
   return `<div class="consulta-sefaz">
@@ -419,7 +419,7 @@ function htmlConsultaSefaz(c){
     <strong>2.</strong> Marque a <strong>caixinha de segurança</strong> (Cloudflare).<br>
     <strong>3.</strong> Marque a <strong>caixinha de novo</strong> na segunda tela.<br>
     <strong>4.</strong> Abriu a <strong>lista de produtos</strong>: tire <strong>print da tela</strong> (botão liga/desliga + volume para baixo juntos), role a lista e tire quantos prints precisar até o <strong>valor total</strong>.<br>
-    <strong>5.</strong> Volte ao BipNota e toque em <strong>enviar print</strong> escolhendo os prints (ou compartilhe o print para o BipNota). Compartilhar só o link NÃO traz os produtos. O BipNota extrai loja, itens e total e totaliza sozinho.</p>
+    <strong>5.</strong> Volte ao BipNota e toque em <strong>enviar print</strong> escolhendo os prints (ou compartilhe o print para o BipNota). Compartilhar só o link NÃO traz os produtos. O BipNota lê o print por OCR e confere a soma; se falhar, complete o total manualmente abaixo, preservando chave/data deste registro.</p>
     ${url?`<a class="btn-sefaz" href="${escapar(url)}" target="_blank" rel="noopener">🌐 Abrir a Secretaria da Fazenda — validar as 2 caixinhas</a>`:''}
     <button type="button" data-print-sefaz="${escapar(c.id)}">🖼️ Já validei: enviar print da lista de produtos</button>
     <button type="button" data-retentar-sefaz="${escapar(c.id)}">🔄 Tentar de novo (se a Fazenda pedir validação, use o botão verde)</button>
@@ -434,7 +434,7 @@ function htmlPendente(c){
       <div class="detalhe">${dataBR(c.data)} · ${estaOffline()&&c.statusCaptura!=='aguardando-foto'?'📴 aguardando conexão — guardado pendente, fora do saldo':c.statusCaptura==='aguardando-foto'?'📷 aguardando a foto — toque em Refotografar QR Code':c.divergenciaSoma?'⚠️ soma dos itens não confere com o total — pendente, fora do saldo':(Number(c.total)>0?'⏳ total guardado, ainda pendente — fora do saldo até confirmar':'✅ guardado — falta só o valor para entrar no saldo')}${c.motivoPendente?'<br>Motivo: '+escapar(c.motivoPendente):''}</div>
       ${htmlConsultaSefaz(c)}
       <button type="button" class="btn-refoto grande" data-refotografar="${escapar(c.id)}">📷 Refotografar QR Code</button>
-      ${((c.consultaSefaz||c.chaveNfce)&&!c.divergenciaSoma)?'':`<div class="completar-total grande"><label>${c.divergenciaSoma?'Total conferido por você R$':'Valor total R$'} <input type="text" inputmode="decimal" data-total-pendente="${escapar(c.id)}" placeholder="0,00" value="${(c.divergenciaSoma||c.documentoGerencial)&&Number(c.total)>0?Number(c.total).toFixed(2).replace('.',','):''}"></label>
+      ${`<div class="completar-total grande"><label>${c.divergenciaSoma?'Total conferido por você R$':'Valor total R$'} <input type="text" inputmode="decimal" data-total-pendente="${escapar(c.id)}" placeholder="0,00" value="${(c.divergenciaSoma||c.documentoGerencial)&&Number(c.total)>0?Number(c.total).toFixed(2).replace('.',','):''}"></label>
       <button type="button" data-completar="${escapar(c.id)}">${c.divergenciaSoma?'✅ Confirmar total conferido':'✅ Completar e totalizar'}</button></div>`}
     </div></div>`;
 }
@@ -1422,7 +1422,7 @@ function solicitarSefazNativo(compra){
     return false;
   }
   compra.statusCaptura='aguardando-validacao-sefaz';
-  compra.motivoPendente='QR Code de SC lido e guardado. Valide as caixinhas na Secretaria da Fazenda e toque em Já validei — ler itens.';
+  compra.motivoPendente='QR Code de SC lido e guardado. Valide as caixinhas na Secretaria da Fazenda, tire print da lista e volte para enviar o print (assistido por print/OCR ou manual).';
   salvar(); renderPendentes(); render();
   try{ location.href=url; }catch(e){ registrarErroDiagnostico('chamada nativa SEFAZ falhou'); return false; }
   return true;
@@ -2145,7 +2145,7 @@ async function processarItemFila(item){
       if(nfce.vNF) compra.total=totalManual||nfce.vNF;
       if(!solicitarSefazNativo(compra)&&compra.statusCaptura!=='aguardando-conexao'){
         compra.pendente=true; compra.statusCaptura='';
-        compra.motivoPendente='QR Code fiscal guardado. Toque em Abrir a Secretaria da Fazenda, valide as caixinhas e toque em Já validei — ler itens.';
+        compra.motivoPendente='QR Code fiscal guardado. Toque em Abrir a Secretaria da Fazenda, valide as caixinhas, tire print da lista e volte para enviar o print (assistido por print/OCR ou manual).';
       }
     }
     else if(nfce.vNF){
@@ -4060,7 +4060,7 @@ async function aplicarRetornoFazenda(texto,arquivo){
     return true;
   }
   if(classe&&classe.revisaoNecessaria){
-    // P29 ambiguo: sem sinal fiscal claro nao totaliza sozinho.
+    // P29 ambiguo: sem sinal fiscal claro nao confirma automaticamente.
     const compra=pendenteParaDanfe(null);
     if(compra){ compra.revisaoNecessaria=true; compra.pendente=true;
       compra.confirmadoGerencial=false;
@@ -4144,7 +4144,7 @@ if(_inputPrint) _inputPrint.addEventListener('change',async(e)=>{
       : compra.itensPendentes
       ? 'Total guardado: '+BRL.format(compra.total)+'. Falta a lista de produtos: envie o print com os itens.'
       : '✅ Produtos da Fazenda totalizados: '+BRL.format(compra.total)+' ('+(compra.itens||[]).length+' itens). Bipou, guardou!');
-  }else aviso('Não consegui ler produtos/total neste(s) print(s). Tire print com a lista de produtos e o valor total visíveis.');
+  }else aviso('Não consegui ler produtos/total neste(s) print(s). Tire outro print com lista e total visíveis ou complete o total manualmente no registro pendente — chave e data foram preservadas.');
 });
 if(typeof location!=='undefined'&&/[?&]compartilhado=1/.test(location.search)){
   setTimeout(()=>processarCompartilhado().catch(()=>{}),300);

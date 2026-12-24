@@ -37,10 +37,10 @@ import org.json.JSONObject;
  *  - webSefaz: WebView dedicada e VISÍVEL, só HTTPS *.sc.gov.br
  *    (ContratoAtlas.urlSefazPermitida), URL oficial derivada da chave44
  *    validada. Usuário resolve Turnstile/captcha MANUALMENTE.
- *  - Só após tocar "Já validei — ler itens" roda evaluateJavascript
- *    somente-leitura (DanfeParserJs); Java valida estrutura e devolve
- *    resultado vinculado a registro+chave via
- *    window.BipNotaAtlasReceberResultado(jsonString) na PWA local.
+ *  - Retorno ASSISTIDO: usuario valida, tira print da lista/total,
+ *    toca "Já validei — voltar e enviar print" e anexa o print na
+ *    PWA (OCR + soma) ou completa manualmente. Leitura automatica
+ *    da pagina externa NAO e prometida (nao provada no aparelho).
  *    Erro/cancelamento/SSL: BipNotaAtlasReceberErro — registro segue
  *    PENDENTE, nada é inventado/totalizado.
  *  - SSL: onReceivedSslError SEMPRE cancela. UA padrão (nunca falsificar).
@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
 
         status = new TextView(this);
-        status.setText("BipNota v46-atlas-seguro-local — debug isolado, NÃO PROVADO no Samsung");
+        status.setText("BipNota v50.6-SC (versionCode 56) — APK de teste compilado/assinado; instalação/câmera NÃO PROVADAS no Samsung");
         status.setPadding(24, 16, 24, 16);
         root.addView(status);
 
@@ -73,8 +73,8 @@ public class MainActivity extends Activity {
         barraSefaz.setOrientation(LinearLayout.HORIZONTAL);
         barraSefaz.setBackgroundColor(Color.rgb(255, 243, 205));
         Button btnLer = new Button(this);
-        btnLer.setText("Já validei — ler itens");
-        btnLer.setOnClickListener(v -> lerItensAposValidacaoHumana());
+        btnLer.setText("Já validei — voltar e enviar print");
+        btnLer.setOnClickListener(v -> voltarParaEnviarPrint());
         Button btnVoltar = new Button(this);
         btnVoltar.setText("Voltar (manter pendente)");
         btnVoltar.setOnClickListener(v -> fecharSefaz("cancelado_usuario"));
@@ -211,7 +211,7 @@ public class MainActivity extends Activity {
         }
         chavePendente = chave;
         registroPendente = registro;
-        status.setText("Consulta oficial SEFAZ SC — resolva a validação na página e toque em 'Já validei — ler itens'.");
+        status.setText("Consulta SEFAZ SC assistida — valide, tire print da lista/total e toque em 'Já validei — voltar e enviar print'.");
         webPrincipal.setVisibility(View.GONE);
         webSefaz.setVisibility(View.VISIBLE);
         barraSefaz.setVisibility(View.VISIBLE);
@@ -235,7 +235,20 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Extração somente leitura, só por ação explícita pós-validação humana. */
+    /** Retorno assistido comprovavel: volta a PWA p/ print/OCR/manual.
+        Nao promete leitura automatica da pagina externa (nao provada
+        em aparelho); registro/chave seguem pendentes na PWA. */
+    private void voltarParaEnviarPrint() {
+        String registro = registroPendente, chave = chavePendente;
+        fecharSefaz(null);
+        status.setText("De volta ao BipNota: toque em enviar print da lista de produtos (ou complete o total manualmente). Registro segue pendente ate conferir.");
+        Toast.makeText(this,
+                "Envie o print da lista/total no registro pendente. Se o OCR falhar, complete o total manualmente.",
+                Toast.LENGTH_LONG).show();
+    }
+
+    /** HISTORICO/NAO USADO no fluxo assistido atual: extracao WebView
+        nao provada em aparelho fisico; mantida sem promessa na UI. */
     private void lerItensAposValidacaoHumana() {
         if (chavePendente.isEmpty() || registroPendente.isEmpty()) return;
         final String chave = chavePendente;

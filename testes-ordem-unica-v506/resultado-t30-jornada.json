@@ -3,12 +3,12 @@
   "versionCode": 56,
   "applicationId": "com.bipnota.atlas",
   "resumo": {
-    "pass": 9,
+    "pass": 11,
     "fail": 0
   },
   "evidencias": {
     "A_unitario_sintetico": {
-      "pass": 9,
+      "pass": 11,
       "fail": 0,
       "nota": "Node/DOM simulado; localStorage simulado nao prova Android real"
     },
@@ -95,11 +95,25 @@
       "ev": "validar=true"
     },
     {
-      "id": "T30",
-      "nome": "Consistencia codigo-docs-APK + ausencia promessa SEFAZ",
+      "id": "OU09",
+      "nome": "Print/OCR assistido soma confere fonte=ocr nao oficial",
       "classificacao": "A) Unitario/sintetico (Node/DOM simulado)",
       "status": "PASS",
-      "ev": "v50.6-SC/56/com.bipnota.atlas; assistido; sem promessa"
+      "ev": "total=38.88 fonte=ocr"
+    },
+    {
+      "id": "OU10",
+      "nome": "OCR falhou -> manual preserva chave/data/contexto",
+      "classificacao": "A) Unitario/sintetico (Node/DOM simulado)",
+      "status": "PASS",
+      "ev": "fonte=consumidor"
+    },
+    {
+      "id": "T30",
+      "nome": "Consistencia codigo-docs-APK + ausencia promessa SEFAZ + ler ausente FAIL",
+      "classificacao": "A) Unitario/sintetico (Node/DOM simulado)",
+      "status": "PASS",
+      "ev": "v50.6-SC/56/com.bipnota.atlas; assistido print/manual; sem promessa; prova negativa ausente=arquivo obrigatorio ausente: __arquivo_obrigatorio_inexistente__.txt"
     }
   ]
 }
