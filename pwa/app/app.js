@@ -1111,8 +1111,9 @@ function extrairTextoDePdfBytes(bytes){
 /* v50.6: PDF com QR como IMAGEM (XObject), nao so texto.
    Extrai imagens embutidas (FlateDecode/sem filtro/DCTDecode-JPEG no
    navegador), converte para RGBA e decodifica com o jsQR local ja
-   existente. QR desenhado como vetor (retangulos) nao e imagem:
-   nao decodifica aqui e cai para entrada manual, sem inventar. */
+   existente. QR vetorial (retangulos) e tratado depois, em
+   extrairQrsVetoriaisPdfBytes, so no subconjunto de operadores
+   suportado (ver LEIA_PRIMEIRO.md); fora dele, entrada manual. */
 function listarImagensPdf(bytes){
   const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes||[]);
   let txt=''; for(let i=0;i<b.length;i++) txt+=String.fromCharCode(b[i]);

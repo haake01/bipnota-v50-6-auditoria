@@ -1,12 +1,14 @@
 BipNota v50.6-SC | versionCode 56 | com.bipnota.atlas
 Funcionalidade | Estado | Evidencia
-QR camera/galeria/imagem | PASS headless / BLOCKED_EXTERNAL fisico | T02/T05; Samsung nao testado
-PDF texto/imagem/vetorial/multipagina | PASS sintetico | T06/T07/T08/T08b
-Manual URL/chave44 + fallback PDF ilegivel | PASS | T09 + UI foco manual
-Calculos centavos/divergencia | PASS | T10
-Persistencia/historico/detalhes | PASS local | T11-T14
-CSV/backup-restauracao | PASS | T15/T16
-Origem oficial/documento/manual/OCR/sintetico/pendente | PASS regra | T14/T17; sintetico nunca oficial
+QR camera/galeria/imagem | PASS sintetico / BLOCKED_EXTERNAL fisico | T02/T05 Node/DOM simulado; Samsung nao testado
+PDF texto/imagem | PASS sintetico | T06/T07; imagem Flate/sem filtro/Predictor; JPEG/DCTDecode aparelho BLOCKED_EXTERNAL
+PDF QR vetorial | PASS sintetico subconjunto | T08/T08b; operadores q/Q/cm/g/rg/k/re/m/l/c/h/f/f*/B/B*/b/b*/n/S/s, streams plain/Flate; NAO universal (sem Do recursivo, pattern/shading/clipping/cs/sc, stroke, glifo, outros filtros) — ver LEIA_PRIMEIRO.md
+Manual URL/chave44 + fallback PDF ilegivel | PASS sintetico | T09 + UI foco manual
+Calculos centavos/divergencia | PASS sintetico | T10
+Persistencia/historico/detalhes | PASS sintetico localStorage simulado | T11-T14; NAO prova Android real
+CSV/backup-restauracao | PASS sintetico | T15/T16
+Origem oficial/documento/manual/OCR/sintetico/pendente | PASS sintetico regra | T14/T17; sintetico nunca oficial
+Consistencia versao/docs/APK-assets | PASS sintetico | T18 real (divergencia automatica)
 Consulta oficial SEF-SC | BLOCKED_EXTERNAL | assistida; Cloudflare/certificado
-Android APK debug | PASS build | apksigner v2+v3, v50.6-SC/56 (hash no manifesto)
-Comercial | NO-GO | Cakto PJ/auth/rotacao/QR real/Samsung
+Android APK debug | PASS build | apksigner v2+v3, v50.6-SC/56 (hash no manifesto); instalado/executado BLOCKED_EXTERNAL
+Comercial Completo | NO-GO | dependencia fisica/externa: Samsung, NFC-e real, SEF-SC, Cakto PJ/auth/rotacao

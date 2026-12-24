@@ -4,5 +4,12 @@ Android: instale BipNota-v50.6-SC-debug.apk em paralelo, sem
 desinstalar/apagar dados atuais. Debug isolado: nao escreve em
 producao, nao distribuir como producao/comercial.
 PWA local: sirva pwa/app por HTTP e abra no navegador.
+QR vetorial em PDF: subconjunto suportado apenas (ver
+LEIA_PRIMEIRO.md) — nao e renderizador universal; fora do
+subconjunto, motivo simples + entrada manual da chave/URL.
+Evidencias: 19 PASS = TESTE AUTOMATIZADO SINTETICO (Node/DOM
+simulado); localStorage simulado nao prova persistencia Android.
+BLOCKED_EXTERNAL: Samsung fisico/camera, NFC-e real SC,
+JPEG/DCTDecode no aparelho, consulta oficial SEF-SC.
 Testes: node testes-fechamento-v506/run-t01-t18.js ;
 node testes-v506/run-v506.js ; bash build-manual.sh

@@ -6,7 +6,8 @@ const {criarAmbiente,criarLocalStorage}=require('../testes-v47/lib/env');
 const F=require('../testes-v47/fixtures');
 const pwa=path.join(__dirname,'../pwa/app');
 const jsQR=require('../pwa/app/jsQR.min.js');
-const R=[];const t=(id,n,ok,ev)=>R.push({id,nome:n,status:ok===null?'BLOCKED_EXTERNAL':ok?'PASS':'FAIL',ev:String(ev||'')});
+const CLASS='A) TESTE AUTOMATIZADO SINTETICO (Node/DOM simulado)';
+const R=[];const t=(id,n,ok,ev)=>R.push({id,nome:n,classificacao:CLASS,status:ok===null?'BLOCKED_EXTERNAL':ok?'PASS':'FAIL',ev:String(ev||'')});
 Object.defineProperty(global,'navigator',{value:{userAgent:'node'},configurable:true});global.window=global;global.CanvasRenderingContext2D=function(){};
 const ctx={fillRect(){},strokeRect(){},clearRect(){}};
 global.document={documentElement:{tagName:'html'},createElement:()=>({style:{},width:0,height:0,getContext:()=>ctx,toDataURL:()=>'data:'})};
@@ -98,10 +99,75 @@ const url='https://sat.sef.sc.gov.br/nfce/consulta?p='+F.CHAVE_FISCAL+'|2|1|1|HA
   const pend=api.normalizarCompra({id:'p1',loja:'P',data:'2026-12-24',total:10,itens:[{nome:'X',valor:10}],pendente:true,fonteDados:'pendente'});
   const csv2=api.gerarCsvCompras([sint]);
   t('T17','Integridade: sintetico/pendente fora saldo, CSV injection',!api.compraConfirmada(sint)&&!api.compraConfirmada(pend)&&csv2.includes("'=SUM"),'fora saldo');
-  t('T18','Regressao versao/docs correntes',api.APP_VERSAO==='v50.6-SC','suites anteriores executadas a parte');
+  // T18 REAL: divergencia automatica versao/docs/APK-assets.
+  // Qualquer inconsistencia => FAIL (nao mascara).
+  const raiz=path.join(__dirname,'..');
+  const ler=(rel)=>{try{return fs.readFileSync(path.join(raiz,rel),'utf8');}catch(e){return '';}};
+  const erros=[];
+  const exige=(cond,msg)=>{if(!cond)erros.push(msg);};
+  exige(api.APP_VERSAO==='v50.6-SC','APP_VERSAO='+api.APP_VERSAO);
+  const docsCorrentes=['LEIA_PRIMEIRO.md','README.md','MANUAL-INSTALACAO.txt',
+    'MATRIZ-FUNCIONALIDADES.txt','MATRIZ-PASS-FAIL-BLOCKED.txt','pwa/app/README.md'];
+  for(const rel of docsCorrentes){const d=ler(rel);
+    exige(d.includes('v50.6-SC'),rel+' sem v50.6-SC');
+    exige(/versionCode[: ]+56|versionCode 56/.test(d),rel+' sem versionCode 56');
+    exige(d.includes('com.bipnota.atlas'),rel+' sem com.bipnota.atlas');
+    exige(!/BipNota-v50\.[0-5]-SC-debug\.apk|BipNota-v50-SC-debug\.apk/.test(d),rel+' manda APK antigo');}
+  const leia=ler('LEIA_PRIMEIRO.md');
+  exige(/subconjunto suportado/.test(leia)&&/NAO e renderizador universal/.test(leia),'LEIA sem subconjunto vetorial');
+  exige(/BLOCKED_EXTERNAL/.test(leia)&&/Samsung/.test(leia)&&/DCTDecode/.test(leia)&&/SEF-SC/.test(leia),'LEIA sem BLOCKED_EXTERNAL completo');
+  const gradle=ler('android/projeto/app/build.gradle');
+  exige(/versionCode 56/.test(gradle)&&/versionName 'v50\.6-SC'/.test(gradle)&&/applicationId 'com\.bipnota\.atlas'/.test(gradle),'build.gradle divergente');
+  const buildManual=ler('build-manual.sh');
+  exige(/--version-code 56 --version-name v50\.6-SC/.test(buildManual),'build-manual.sh divergente');
+  exige(ler('pwa/app/build-config.js').includes("versao:'v50.6-SC'"),'build-config divergente');
+  exige(ler('pwa/app/sw.js').includes('bipnota-v50.6-SC'),'sw.js divergente');
+  exige(ler('pwa/app/manifest.webmanifest').includes('"version": "v50.6-SC"'),'manifest divergente');
+  // assets Android identicos a PWA (hash a hash, arquivo a arquivo)
+  const crypto=require('crypto');
+  const hash=(buf)=>crypto.createHash('sha256').update(buf).digest('hex');
+  const lista=(dir,pre='')=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>
+    e.isDirectory()?lista(path.join(dir,e.name),pre+e.name+'/'):[pre+e.name]);
+  const arqPwa=lista(pwa).sort();
+  const assetsDir=path.join(raiz,'android/projeto/app/src/main/assets/bipnota');
+  const arqAssets=lista(assetsDir).sort();
+  exige(JSON.stringify(arqPwa)===JSON.stringify(arqAssets),'lista assets != PWA');
+  for(const rel of arqPwa){
+    const a=fs.readFileSync(path.join(pwa,rel)),b=fs.readFileSync(path.join(assetsDir,rel));
+    exige(hash(a)===hash(b),'asset divergente: '+rel);}
+  exige(ler('android/projeto/app/src/main/assets/bipnota/app.js').includes("APP_VERSAO = 'v50.6-SC'"),'asset app.js versao divergente');
+  // APK: existe, contem assets/bipnota/app.js identico e versionName
+  const apkPath=path.join(raiz,'BipNota-v50.6-SC-debug.apk');
+  exige(fs.existsSync(apkPath),'APK ausente');
+  if(fs.existsSync(apkPath)){
+    // APK e ZIP: extrai entradas (stored/deflate) e confere conteudo real
+    const apk=fs.readFileSync(apkPath); const entradas={};
+    for(let i=0;i+30<=apk.length;){
+      if(apk.readUInt32LE(i)!==0x04034b50) break;
+      const metodo=apk.readUInt16LE(i+8), tamComp=apk.readUInt32LE(i+18);
+      const tamNome=apk.readUInt16LE(i+26), tamExtra=apk.readUInt16LE(i+28);
+      const nome=apk.slice(i+30,i+30+tamNome).toString('utf8');
+      const ini=i+30+tamNome+tamExtra, dados=apk.slice(ini,ini+tamComp);
+      try{entradas[nome]=metodo===8?zlib.inflateRawSync(dados):dados;}catch(e){}
+      i=ini+tamComp;}
+    const man=entradas['AndroidManifest.xml']||Buffer.alloc(0);
+    exige(man.includes(Buffer.from('v50.6-SC','utf16le')),'APK manifest sem versionName v50.6-SC');
+    exige(man.includes(Buffer.from('com.bipnota.atlas','utf16le')),'APK manifest sem applicationId');
+    const assetApk=entradas['assets/bipnota/app.js'];
+    exige(!!assetApk&&hash(assetApk)===hash(fs.readFileSync(path.join(pwa,'app.js'))),'APK asset app.js divergente da PWA');}
+  t('T18','Regressao/divergencia versao-docs-APK-assets',erros.length===0,
+    erros.length?erros.join('; '):'APP_VERSAO=LEIA=README=manual=matrizes=gradle=build=assets=APK v50.6-SC/56');
   console.log(R.map(x=>x.id+' '+x.status+' '+x.nome+' — '+x.ev).join('\n'));
   const res={pass:R.filter(x=>x.status==='PASS').length,fail:R.filter(x=>x.status==='FAIL').length,blocked_external:R.filter(x=>x.status==='BLOCKED_EXTERNAL').length};
   console.log('TOTAL',JSON.stringify(res));
-  fs.writeFileSync(path.join(__dirname,'resultado-t01-t18.json'),JSON.stringify({versao:'v50.6-SC',versionCode:56,applicationId:'com.bipnota.atlas',resumo:res,testes:R},null,2));
+  const evidencias={
+    'A_sintetico_unitario':{classificacao:CLASS,pass:res.pass,fail:res.fail,
+      nota:'localStorage simulado NAO e prova de persistencia em Android real'},
+    'B_navegador_real':{pass:0,nota:'nao executado nesta entrega'},
+    'C_android_camera_fisica':{status:'BLOCKED_EXTERNAL',
+      itens:['Samsung fisico/camera','APK instalado/executado','JPEG/DCTDecode no aparelho']},
+    'D_nfce_sefsc_real':{status:'BLOCKED_EXTERNAL',
+      itens:['NFC-e real de SC ausente','consulta oficial SEF-SC (assistida)']}};
+  fs.writeFileSync(path.join(__dirname,'resultado-t01-t18.json'),JSON.stringify({versao:'v50.6-SC',versionCode:56,applicationId:'com.bipnota.atlas',resumo:res,evidencias,testes:R},null,2));
   if(res.fail)process.exit(1);
 })().catch(e=>{console.error(e);process.exit(2);});

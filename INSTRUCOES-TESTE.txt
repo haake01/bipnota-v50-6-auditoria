@@ -3,3 +3,7 @@ TESTE v50.6-SC (versionCode 56, com.bipnota.atlas)
 2. Abra, fotografe/importe QR, PDF ou cole a chave de 44 digitos.
 3. Confira pendente -> historico -> detalhes -> CSV/backup.
 Automatizado: node testes-fechamento-v506/run-t01-t18.js
+Evidencias: 19 PASS = TESTE AUTOMATIZADO SINTETICO (Node/DOM
+simulado). Samsung/camera, NFC-e real SC, JPEG/DCTDecode no
+aparelho e consulta oficial SEF-SC = BLOCKED_EXTERNAL.
+QR vetorial PDF: subconjunto suportado (LEIA_PRIMEIRO.md).

@@ -1,3 +1,11 @@
+# BipNota v50.6-SC (versionCode 56, com.bipnota.atlas) — correcao cirurgica
+MVP Controlado: GO | Comercial Completo: NO-GO (dependencia fisica/externa).
+QR vetorial em PDF: subconjunto suportado apenas, nao renderizador
+universal (operadores/formatos em ../../LEIA_PRIMEIRO.md do pacote).
+Evidencias A) 19 PASS TESTE AUTOMATIZADO SINTETICO (Node/DOM simulado);
+B) Navegador real 0; C) Android/Camera BLOCKED_EXTERNAL;
+D) NFC-e/SEF-SC real BLOCKED_EXTERNAL. Texto abaixo: HISTORICO.
+
 # BipNota — MVP PWA (comercializável, local)
 
 Aplicativo web instalável (PWA), sem servidor, sem chaves, sem custo.
