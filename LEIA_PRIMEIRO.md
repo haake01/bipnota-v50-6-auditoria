@@ -15,8 +15,8 @@ SUPORTADO:
   re, m, l, c (so o ponto final da curva), h,
   f, f*, B, B*, b, b* (preencher), n, S, s (descartar caminho).
 - So preenchimento escuro (cinza equivalente <= 0,6); modulos do QR
-  como retangulos/poligonos preenchidos; caixa delimitadora do
-  subcaminho rasterizada sobre o primeiro MediaBox encontrado
+  como retangulos/poligonos preenchidos; subcaminho rasterizado com preenchimento
+  poligonal exato (centro do pixel) sobre sobre o primeiro MediaBox encontrado
   (padrao 595x842 se ausente), escala ate 3x / 1400 px.
 - PDF texto (strings literais) e PDF imagem XObject: DeviceGray/
   DeviceRGB/DeviceCMYK, 1/2/4/8/16 bits, sem filtro ou FlateDecode,
@@ -27,21 +27,33 @@ NAO SUPORTADO (cai para motivo simples + entrada manual, sem inventar):
 - Padroes (pattern), sombreamento (shading), clipping (W), espacos
   de cor cs/sc/scn, transparencia/ExtGState, QR so em contorno
   (stroke), QR como glifo de texto, MediaBox distinto por pagina.
-- Rotacao/inclinacao forte via cm: preenchimento e por caixa
-  delimitadora, nao rasterizacao poligonal exata — pode nao ler.
+- Transformacoes cm testadas (sintetico): translacao, escala
+  0.5/2, rotacao 90/180/270/45, skew 0.3, cm aninhado q/Q,
+  poligono m/l/h, cor rg — complemento C01-C07.
 - Imagem JPEG/DCTDecode: codigo usa createImageBitmap do navegador;
   no aparelho = BLOCKED_EXTERNAL (nao provado).
 
+PDF sem QR / filtro ou operador nao suportado: motivo
+especifico (ex. filtro_nao_suportado_LZWDecode,
+operador_nao_suportado_Do_form_xobject) + entrada manual,
+sem inventar chave/valor/loja — complemento C08-C13.
+
 ## Evidencias separadas (sem misturar)
-A) Sintetico/Unitario: 19 PASS — TESTE AUTOMATIZADO SINTETICO
-   (Node/DOM simulado), testes-fechamento-v506/run-t01-t18.js.
-   localStorage simulado NAO e prova de persistencia em Android real.
-B) Navegador real: 0 PASS nesta entrega (nao executado aqui).
-C) Android/Camera fisica: BLOCKED_EXTERNAL — Samsung fisico/camera,
-   instalacao/execucao do APK, JPEG/DCTDecode no aparelho.
-D) NFC-e/SEF-SC real: BLOCKED_EXTERNAL — NFC-e real de SC ausente,
-   consulta oficial SEF-SC (Cloudflare humano/certificado
-   contabilista vinculado; consulta e ASSISTIDA, sem burlar).
-Outros BLOCKED_EXTERNAL: PHP/auth servidor, Cakto PJ, rotacao do
-codigo proprietario. Dados SO neste aparelho, sem nuvem; backup
-JSON/CSV. APK debug NAO comercial, nao distribuir como producao.
+Categorias de evidencia (6, sem misturar) — v50.6-SC | versionCode 56 | com.bipnota.atlas
+A) Unitario/sintetico: T01-T18+T08b 19 PASS (rodada anterior, nao
+   repetidos) + complemento C01-C14 (testes-complemento-v506/),
+   Node/DOM simulado; sintetico nunca oficial; localStorage
+   simulado nao prova persistencia Android real.
+B) PWA em navegador real: NAO_EXECUTADO nesta entrega (0 PASS;
+   sem navegador real neste ambiente). Parser vetorial resolveu
+   transformacoes incl. rotacao 45 e skew com preenchimento
+   poligonal exato; renderizador PDF maduro alternativo nao foi
+   necessario nem instalado.
+C) Android instalado: BLOCKED_EXTERNAL (APK instalado/executado
+   no Samsung, JPEG/DCTDecode no aparelho).
+D) Camera fisica: BLOCKED_EXTERNAL (camera fisica Samsung).
+E) NFC-e real: BLOCKED_EXTERNAL (NFC-e real de SC ausente).
+F) Consulta fiscal oficial: BLOCKED_EXTERNAL (SEF-SC; fluxo
+   assistido, sem burlar Cloudflare/certificado contabilista).
+Outros BLOCKED_EXTERNAL: PHP/auth servidor, Cakto PJ, rotacao
+do codigo proprietario. MVP Controlado: GO | Comercial: NO-GO.

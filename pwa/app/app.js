@@ -1234,7 +1234,7 @@ async function extrairQrsDePdfBytes(bytes,jsQrFn){
   let paginasVetoriais=0;
   if(!achados.size){ const vet=await extrairQrsVetoriaisPdfBytes(b,jsQrFn);
     paginasVetoriais=vet.paginas; for(const qr of vet.qrs) achados.set(qr.chave,qr);
-    if(vet.motivo) motivos.push(vet.motivo); }
+    for(const mm of (vet.motivos||[])) motivos.push(mm); }
   return {qrs:[...achados.values()],imagens:lista.imagens.length,paginasVetoriais,motivos};
 }
 
@@ -1255,7 +1255,7 @@ async function inflarPdf(dados){
 async function listarStreamsConteudoPdf(bytes){
   const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes||[]);
   const txt=pdfBytesParaTexto(b); if(!txt.startsWith('%PDF-')) return {valido:false,streams:[],motivo:'pdf_invalido'};
-  const streams=[]; const re=/<<([\s\S]*?)>>\s*stream\r?\n/g; let m;
+  const streams=[]; const naoSuportados=[]; const re=/<<([\s\S]*?)>>\s*stream\r?\n/g; let m;
   while((m=re.exec(txt))&&streams.length<60){
     const dict=m[1]; if(/\/Subtype\s*\/Image/.test(dict)) continue;
     const ini=re.lastIndex, fim=txt.indexOf('endstream',ini); if(fim<0) continue;
@@ -1263,13 +1263,13 @@ async function listarStreamsConteudoPdf(bytes){
     while(dados.length&&(dados[dados.length-1]===10||dados[dados.length-1]===13)) dados=dados.slice(0,-1);
     const filtro=(dict.match(/\/Filter\s*(?:\[\s*)?\/(\w+)/)||[])[1]||'';
     if(filtro==='FlateDecode'||filtro==='Fl'){ const inf=await inflarPdf(dados); if(!inf) continue; dados=inf; }
-    else if(filtro) continue;
+    else if(filtro){ naoSuportados.push('filtro_nao_suportado_'+filtro); continue; }
     const texto=pdfBytesParaTexto(dados);
     if(/(?:^|\s)(?:re|m|l|cm|BT|Tj|Do)(?:\s|$)/.test(texto)) streams.push(texto);
   }
   const mb=txt.match(/\/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/);
   const caixa=mb?mb.slice(1).map(Number):[0,0,595,842];
-  return {valido:true,streams,caixa};
+  return {valido:true,streams,caixa,naoSuportados};
 }
 function rasterizarVetorPdf(conteudo,caixa){
   const [x0,y0,x1,y1]=caixa, largPt=Math.max(1,x1-x0), altPt=Math.max(1,y1-y0);
@@ -1286,7 +1286,15 @@ function rasterizarVetorPdf(conteudo,caixa){
     const px0=Math.max(0,Math.floor((Math.min(...xs)-x0)*escala)),px1=Math.min(W-1,Math.ceil((Math.max(...xs)-x0)*escala));
     const py0=Math.max(0,Math.floor((y1-Math.max(...ys))*escala)),py1=Math.min(H-1,Math.ceil((y1-Math.min(...ys))*escala));
     if(px1<px0||py1<py0||(px1-px0+1)*(py1-py0+1)>W*H*0.9) return;
-    for(let y=py0;y<=py1;y++)for(let x=px0;x<=px1;x++){const i=(y*W+x)*4;rgba[i]=rgba[i+1]=rgba[i+2]=0;rgba[i+3]=255;}
+    // Preenchimento poligonal exato (centro do pixel, ray casting):
+    // rotacao/inclinacao via cm nao vira caixa delimitadora cheia.
+    const dentro=(X,Y)=>{let d=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+      const xi=pts[i][0],yi=pts[i][1],xj=pts[j][0],yj=pts[j][1];
+      if(((yi>Y)!==(yj>Y))&&(X<(xj-xi)*(Y-yi)/((yj-yi)||1e-12)+xi)) d=!d;}return d;};
+    for(let y=py0;y<=py1;y++)for(let x=px0;x<=px1;x++){
+      const X=x0+(x+0.5)/escala, Y=y1-(y+0.5)/escala;
+      if(!dentro(X,Y)) continue;
+      const i=(y*W+x)*4;rgba[i]=rgba[i+1]=rgba[i+2]=0;rgba[i+3]=255;}
   };
   const tokens=String(conteudo).replace(/\((?:\\.|[^\\()])*\)/g,' (txt) ').match(/\[[^\]]*\]|\/[A-Za-z0-9]+|-?\d+(?:\.\d+)?|[A-Za-z*']+/g)||[];
   let nums=[];
@@ -1317,7 +1325,10 @@ async function extrairQrsVetoriaisPdfBytes(bytes,jsQrFn){
   const lista=await listarStreamsConteudoPdf(bytes);
   if(!lista.valido) return {qrs:[],paginas:0,motivo:lista.motivo};
   const achados=new Map(); let renderizadas=0;
+  const motivos=[...(lista.naoSuportados||[])];
   for(const conteudo of lista.streams){
+    if(/(?:^|\s)Do(?:\s|$)/.test(conteudo)) motivos.push('operador_nao_suportado_Do_form_xobject');
+    if(/(?:^|\s)(?:W\*?|sh|gs|cs|sc|scn)(?:\s|$)/.test(conteudo)) motivos.push('operador_nao_suportado_clipping_shading_cor');
     if(!/(?:\bre\b|\bm\b[\s\S]*?\bf\b)/.test(conteudo)) continue;
     const rgba=rasterizarVetorPdf(conteudo,lista.caixa); renderizadas++;
     if(typeof jsQrFn!=='function') continue;
@@ -1328,8 +1339,9 @@ async function extrairQrsVetoriaisPdfBytes(bytes,jsQrFn){
     }
     if(achados.size)break;
   }
-  return {qrs:[...achados.values()],paginas:renderizadas,
-    motivo:achados.size?'':'qr_vetorial_nao_legivel_ou_ausente'};
+  if(!achados.size&&!motivos.length) motivos.push('qr_vetorial_nao_legivel_ou_ausente');
+  return {qrs:[...achados.values()],paginas:renderizadas,motivos:[...new Set(motivos)],
+    motivo:achados.size?'':motivos[0]};
 }
 
 async function extrairQrDeArquivoPdf(arquivo){
